@@ -30,7 +30,7 @@
 
     .state { text-align: center; color: #5C5E62; font-size: 14px; padding: 80px 24px; }
 
-    table { width: 100%; background: #fff; border: 1px solid #EEEEEE; border-radius: 8px; border-collapse: collapse; overflow: hidden; }
+    table { width: 100%; background: #fff; border-collapse: separate; border-spacing: 0; }
     th, td { text-align: left; padding: 11px 14px; font-size: 13px; border-top: 1px solid #EEEEEE; }
     th { background: #F9F9F9; color: #5C5E62; font-weight: 500; font-size: 12px; border-top: none; }
     td.muted { color: #B0B2B5; }
@@ -50,7 +50,12 @@
     .badge.wait { background: #FFE8A3; color: #8A5A00; }
     .badge.unconfirmed { background: #FBE9E7; color: #d93025; margin-left: 4px; }
     .pending-bar { background: #FFF8E1; border: 1px solid #F3D98B; color: #8A5A00; border-radius: 8px; padding: 10px 14px; font-size: 13px; margin-bottom: 12px; }
-    .table-wrap { overflow-x: auto; }
+    /* 表格在自己的框內捲：表頭釘在上、暱稱欄釘在左（2026-11-04 用戶：捲動時名字跟工具項目跑不見） */
+    .table-wrap { overflow: auto; max-height: calc(100vh - 200px); border: 1px solid #EEEEEE; border-radius: 8px; background: #fff; }
+    thead th { position: sticky; top: 0; z-index: 2; }
+    th:first-child, td:first-child { position: sticky; left: 0; z-index: 1; background: #fff; box-shadow: 1px 0 0 #EEEEEE; }
+    thead th:first-child { z-index: 3; background: #F9F9F9; }
+    .pending td:first-child { background: #FFF8E1; }
 
     /* modal */
     .overlay { position: fixed; inset: 0; background: rgba(0,0,0,.4); display: flex; align-items: center; justify-content: center; padding: 24px; }
