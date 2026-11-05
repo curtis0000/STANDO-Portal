@@ -10,7 +10,7 @@
 ## 接下來
 **等用戶**：無
 **待做**：
-1. commit／push：後台 ERP 權限加 admin、首頁 ERP 卡改成主檔；上線後在後台給設計師、總務 erp admin
+1. commit／push：首頁 ZHBOARD 卡片＋後台 ZHBOARD 權限欄；上線後給員工 zhboard 權限、給設計師、總務 erp admin
 2. 各工具（ELSA、Worker、OREO…）自己的登入頁也區分「信箱未驗證」，目前只有 Portal 首頁有
 3. 權限整合.md §5 既有待辦：ELSA 前端沒檢查 is_active；pricemana、auth-reset 未整合 tool_roles
 
@@ -24,6 +24,7 @@ https://curtis0000.github.io/STANDO-Portal/ （通常 30 秒內生效）
 - 停用帳號擋不到工廠關卡（獨立名單），要擋請把工廠關卡設「（無權限）」
 
 ## 近期紀錄
+- 2026-11-05：首頁加 ZHBOARD 卡片；後台加 ZHBOARD 權限欄（owner／user）；權限整合.md §3 加列
 - 2026-11-04：後台表格表頭與暱稱欄釘住，表格在自己框內捲
 - 2026-11-04：後台 ERP 權限選單加 admin（owner／admin／user 三級）；首頁 ERP 卡文字改主檔
 - 2026-10-20：註冊頁加再輸入密碼；後台加 ELSA 客戶版欄（6bba67e～a9977d4）
