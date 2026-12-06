@@ -56,6 +56,18 @@
     th:first-child, td:first-child { position: sticky; left: 0; z-index: 1; background: #fff; box-shadow: 1px 0 0 #EEEEEE; }
     thead th:first-child { z-index: 3; background: #F9F9F9; }
     .pending td:first-child { background: #FFF8E1; }
+    /* 搜尋／聚焦工具／排序（2026-12-06 用戶：找人要找半天，想點工具後只看那一欄再篩人名） */
+    .toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-bottom: 12px; font-size: 12px; color: #5C5E62; }
+    .toolbar #q { width: 220px; border: 1px solid #D0D1D2; border-radius: 4px; padding: 7px 10px; font-size: 13px; outline: none; background: #fff; }
+    .toolbar button { font-size: 12px; color: #393C41; border: 1px solid #D0D1D2; background: #fff; border-radius: 4px; padding: 5px 10px; cursor: pointer; }
+    .toolbar button.on { background: #3E6AE1; border-color: #3E6AE1; color: #fff; }
+    .toolbar .focus-name { font-weight: 600; color: #3E6AE1; }
+    .toolbar .err { color: #d93025; }
+    th.sortable, th.tool-th { cursor: pointer; user-select: none; white-space: nowrap; }
+    th.sortable:hover, th.tool-th:hover { color: #171A20; }
+    th.focus-col { background: #EEF2FC; color: #3E6AE1; }
+    select.inline-role { width: auto; padding: 4px 8px; font-size: 12px; }
+    .saved { font-size: 11px; color: #1E8E3E; margin-left: 6px; }
 
     /* modal */
     .overlay { position: fixed; inset: 0; background: rgba(0,0,0,.4); display: flex; align-items: center; justify-content: center; padding: 24px; }
@@ -97,13 +109,23 @@
     <div id="state" class="state">載入中⋯</div>
     <div id="content" style="display:none">
       <div id="pending-bar" class="pending-bar" style="display:none"></div>
+      <div class="toolbar">
+        <input type="search" id="q" placeholder="搜尋暱稱／Email／部門" />
+        <span id="focus-bar" style="display:none">
+          只看 <span class="focus-name" id="focus-name"></span>：
+          <button data-f="all">全部</button>
+          <button data-f="on">已開通</button>
+          <button data-f="off">未開通</button>
+          <button id="focus-clear">顯示全部工具</button>
+        </span>
+        <span id="focus-hint">點工具名稱（例：ERP）可只看那一欄，直接在列上開權限</span>
+        <span id="count"></span>
+        <span class="err" id="inline-err"></span>
+      </div>
       <div class="table-wrap">
       <table>
         <thead>
-          <tr>
-            <th>暱稱</th><th>Email</th><th>部門</th>
-            <th>ELSA 2.0／3.0</th><th>CHEF</th><th>Worker</th><th>OREO</th><th>Questboard</th><th>ERP</th><th>ZHBOARD</th><th>stando-chat對話APP</th><th>工廠關卡</th><th>狀態</th><th></th>
-          </tr>
+          <tr id="head"></tr>
         </thead>
         <tbody id="rows"></tbody>
       </table>
@@ -310,42 +332,154 @@
       return '<span class="badge">' + f.role + (s ? '·' + s.name : '') + '</span>';
     }
 
-    function render() {
-      const tb = $('rows');
-      tb.innerHTML = '';
+    // 表格的工具欄（順序＝欄位順序）。工廠關卡角色不在 tool_roles，列上不能直接改（要選關卡），走編輯彈窗
+    const TOOLS = [
+      { key: 'elsa', label: 'ELSA 2.0／3.0', roles: STD_ROLES },
+      { key: 'chef', label: 'CHEF', roles: STD_ROLES },
+      { key: 'worker', label: 'Worker', roles: STD_ROLES },
+      { key: 'oreo', label: 'OREO', roles: OREO_ROLES },
+      { key: 'questboard', label: 'Questboard', roles: QUESTBOARD_ROLES },
+      { key: 'erp', label: 'ERP', roles: ERP_ROLES },
+      { key: 'zhboard', label: 'ZHBOARD', roles: ZHBOARD_ROLES },
+      { key: 'chat', label: 'stando-chat對話APP', roles: CHAT_ROLES },
+      { key: 'factory', label: '工廠關卡' },
+    ];
+    let query = '';          // 搜尋字
+    let focusKey = null;     // 聚焦中的工具 key
+    let focusFilter = 'all'; // 聚焦時：all 全部／on 已開通／off 未開通
+    let sortKey = null;      // display_name／department／status；null＝待開通在上、其餘註冊順序
+    let sortDir = 1;
+
+    const focusTool = () => TOOLS.find(t => t.key === focusKey);
+    const hasRole = (u, key) => key === 'factory' ? !!u.factory : !!u.tool_roles[key];
+    const statusRank = (u) => !u.is_active ? 2 : isPending(u) ? 0 : 1;
+
+    function toolCell(u, t, editable) {
+      if (t.key === 'factory') return factoryCell(u.factory);
+      const cur = u.tool_roles[t.key] || '';
+      // 客戶版不另開一欄（多一欄會把「編輯」鈕擠出版面），跟 ELSA 同一格用標籤標示
+      const extra = t.key === 'elsa' && u.tool_roles.elsa_customer ? ' <span class="badge">客戶版</span>' : '';
+      // 不在選單裡的角色（例：對話 App 的 owner／agent）只顯示、不給改
+      if (!editable || !t.roles.includes(cur)) return roleCell(cur) + extra;
+      return '<select class="inline-role">'
+        + t.roles.map(v => '<option value="' + v + '"' + (v === cur ? ' selected' : '') + '>' + ROLE_LABEL[v] + '</option>').join('')
+        + '</select>' + extra;
+    }
+
+    function buildRow(u) {
+      const f = focusTool();
+      const tr = document.createElement('tr');
+      tr.dataset.id = u.id;
+      if (!u.is_active) tr.className = 'inactive';
+      else if (isPending(u)) tr.className = 'pending';
+      tr.innerHTML =
+        '<td>' + (u.display_name || '<span class="muted">—</span>') + '</td>' +
+        (f ? '<td>' + toolCell(u, f, true) + '</td>' : '') +
+        '<td>' + (u.email || '<span class="muted">—</span>') + '</td>' +
+        '<td>' + (u.department || '<span class="muted">—</span>') + '</td>' +
+        (f ? '' : TOOLS.map(t => '<td>' + toolCell(u, t, false) + '</td>').join('')) +
+        '<td>' + (!u.is_active ? '<span class="badge off">停用</span>' : isPending(u) ? '<span class="badge wait">待開通</span>' : '<span class="badge">啟用</span>')
+               + (u.email_confirmed_at === null ? '<span class="badge unconfirmed">未驗證信箱</span>' : '') + '</td>' +
+        '<td style="text-align:right"><button class="btn-edit">編輯</button></td>';
+      return tr;
+    }
+
+    function renderPendingBar() {
       const n = users.filter(isPending).length;
       const m = users.filter(u => u.email_confirmed_at === null).length;
       $('pending-bar').textContent = '待開通 ' + n + ' 人：還沒有任何系統權限，已排在最上面。按「編輯」設定權限即完成開通。'
         + (m ? '另有 ' + m + ' 人還沒點確認信（標「未驗證信箱」），權限開了也登不進去，請提醒對方去信箱點連結。' : '');
       $('pending-bar').style.display = (n || m) ? '' : 'none';
-      if (!users.length) { tb.innerHTML = '<tr><td colspan="14" class="muted" style="text-align:center;padding:30px">暫無資料</td></tr>'; return; }
-      users.forEach((u, i) => {
-        const tr = document.createElement('tr');
-        if (!u.is_active) tr.className = 'inactive';
-        else if (isPending(u)) tr.className = 'pending';
-        tr.innerHTML =
-          '<td>' + (u.display_name || '<span class="muted">—</span>') + '</td>' +
-          '<td>' + (u.email || '<span class="muted">—</span>') + '</td>' +
-          '<td>' + (u.department || '<span class="muted">—</span>') + '</td>' +
-          // 客戶版不另開一欄（多一欄會把「編輯」鈕擠出版面），跟 ELSA 同一格用標籤標示
-          '<td>' + roleCell(u.tool_roles.elsa) + (u.tool_roles.elsa_customer ? ' <span class="badge">客戶版</span>' : '') + '</td>' +
-          '<td>' + roleCell(u.tool_roles.chef) + '</td>' +
-          '<td>' + roleCell(u.tool_roles.worker) + '</td>' +
-          '<td>' + roleCell(u.tool_roles.oreo) + '</td>' +
-          '<td>' + roleCell(u.tool_roles.questboard) + '</td>' +
-          '<td>' + roleCell(u.tool_roles.erp) + '</td>' +
-          '<td>' + roleCell(u.tool_roles.zhboard) + '</td>' +
-          '<td>' + roleCell(u.tool_roles.chat) + '</td>' +
-          '<td>' + factoryCell(u.factory) + '</td>' +
-          '<td>' + (!u.is_active ? '<span class="badge off">停用</span>' : isPending(u) ? '<span class="badge wait">待開通</span>' : '<span class="badge">啟用</span>')
-                 + (u.email_confirmed_at === null ? '<span class="badge unconfirmed">未驗證信箱</span>' : '') + '</td>' +
-          '<td style="text-align:right"><button class="btn-edit" data-i="' + i + '">編輯</button></td>';
-        tb.appendChild(tr);
-      });
-      tb.querySelectorAll('.btn-edit').forEach(b => {
-        b.addEventListener('click', () => openEdit(users[+b.dataset.i]));
-      });
     }
+
+    function render() {
+      const f = focusTool();
+      const arrow = (k) => sortKey === k ? (sortDir > 0 ? ' ▲' : ' ▼') : '';
+      const sortTh = (k, label) => '<th class="sortable" data-sort="' + k + '" title="點一下排序">' + label + arrow(k) + '</th>';
+      const toolTh = (t) => '<th class="tool-th' + (f ? ' focus-col' : '') + '" data-tool="' + t.key + '" title="' + (f ? '點一下顯示全部工具' : '點一下只看這個工具') + '">' + t.label + (f ? ' ✕' : '') + '</th>';
+      $('head').innerHTML = sortTh('display_name', '暱稱') + (f ? toolTh(f) : '') + '<th>Email</th>' + sortTh('department', '部門')
+        + (f ? '' : TOOLS.map(toolTh).join('')) + sortTh('status', '狀態') + '<th></th>';
+
+      $('focus-bar').style.display = f ? '' : 'none';
+      $('focus-hint').style.display = f ? 'none' : '';
+      if (f) {
+        $('focus-name').textContent = f.label;
+        $('focus-bar').querySelectorAll('[data-f]').forEach(b => b.classList.toggle('on', b.dataset.f === focusFilter));
+      }
+      $('inline-err').textContent = '';
+      renderPendingBar();
+
+      const q = query.trim().toLowerCase();
+      let list = users.filter(u =>
+        (!q || [u.display_name, u.email, u.department].some(s => (s || '').toLowerCase().includes(q))) &&
+        (!f || focusFilter === 'all' || hasRole(u, f.key) === (focusFilter === 'on')));
+      if (sortKey === 'status') list.sort((a, b) => (statusRank(a) - statusRank(b)) * sortDir);
+      else if (sortKey) list.sort((a, b) => {
+        const x = a[sortKey] || '', y = b[sortKey] || '';
+        if (!x || !y) return (!x) - (!y); // 沒填的一律排最後
+        return x.localeCompare(y, 'zh-Hant') * sortDir;
+      });
+      list.sort((a, b) => !a.is_active - !b.is_active); // 停用的帳號不管怎麼排都沉到最底下
+      $('count').textContent = list.length === users.length ? '共 ' + users.length + ' 人' : '顯示 ' + list.length + '／' + users.length + ' 人';
+
+      const tb = $('rows');
+      tb.innerHTML = '';
+      if (!list.length) {
+        tb.innerHTML = '<tr><td colspan="' + $('head').children.length + '" class="muted" style="text-align:center;padding:30px">' + (users.length ? '沒有符合的人' : '暫無資料') + '</td></tr>';
+        return;
+      }
+      list.forEach(u => tb.appendChild(buildRow(u)));
+    }
+
+    const rowUser = (el) => users.find(u => u.id === el.closest('tr').dataset.id);
+
+    $('q').addEventListener('input', (e) => { query = e.target.value; render(); });
+    $('head').addEventListener('click', (e) => {
+      const th = e.target.closest('th');
+      if (!th) return;
+      if (th.dataset.tool) { focusKey = focusKey ? null : th.dataset.tool; focusFilter = 'all'; }
+      else if (th.dataset.sort) {
+        // 升冪 → 降冪 → 回預設順序
+        if (sortKey !== th.dataset.sort) { sortKey = th.dataset.sort; sortDir = 1; }
+        else if (sortDir === 1) sortDir = -1;
+        else sortKey = null;
+      } else return;
+      render();
+    });
+    $('focus-bar').addEventListener('click', (e) => {
+      if (e.target.dataset.f) focusFilter = e.target.dataset.f;
+      else if (e.target.id === 'focus-clear') focusKey = null;
+      else return;
+      render();
+    });
+    $('rows').addEventListener('click', (e) => {
+      if (e.target.classList.contains('btn-edit')) openEdit(rowUser(e.target));
+    });
+
+    // 聚焦時列上的下拉：選了就存（只動這一個工具的角色）
+    $('rows').addEventListener('change', async (e) => {
+      const sel = e.target;
+      if (!sel.classList.contains('inline-role')) return;
+      const u = rowUser(sel), t = focusTool(), v = sel.value;
+      const cur = u.tool_roles[t.key] || '';
+      $('inline-err').textContent = '';
+      // 跟編輯彈窗同一條規則：員工權限與客戶版不能同時有
+      if (t.key === 'elsa' && v && u.tool_roles.elsa_customer) {
+        $('inline-err').textContent = '此人已有「ELSA 客戶版」，不能同時給員工權限；要改請按「編輯」';
+        sel.value = cur; return;
+      }
+      const roles = { ...u.tool_roles };
+      if (v) roles[t.key] = v; else delete roles[t.key];
+      sel.disabled = true;
+      const { error } = await sb.from('profiles').update({ tool_roles: roles, updated_at: new Date().toISOString() }).eq('id', u.id);
+      if (error) { $('inline-err').textContent = '儲存失敗：' + error.message; sel.value = cur; sel.disabled = false; return; }
+      u.tool_roles = roles;
+      // 只換這一列，不整張重畫：不然在「未開通」篩選下這列會立刻消失，選錯沒機會改回來
+      const tr = buildRow(u);
+      sel.closest('tr').replaceWith(tr);
+      tr.querySelector('.inline-role').insertAdjacentHTML('afterend', '<span class="saved">✓ 已儲存</span>');
+      renderPendingBar();
+    });
 
     function openEdit(u) {
       editing = u;
