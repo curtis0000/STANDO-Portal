@@ -4,6 +4,8 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>STANDO SYSTEMS</title>
+<link rel="icon" type="image/svg+xml" href="favicon.svg">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet">
@@ -52,9 +54,11 @@ a { color: inherit; text-decoration: none; }
 .card:hover { transform: translateY(-4px) scale(1.05); box-shadow: 0 25px 50px -12px rgba(0,0,0,.25); }
 .card .overlay { position: absolute; inset: 0; background-image: linear-gradient(to top, var(--from), var(--to)); opacity: .92; transition: opacity .3s; }
 .card:hover .overlay { opacity: 1; }
-/* 右上一抹柔光 + 右下淡淡的大字母,補沒有照片的空 */
+/* 右上一抹柔光 + 右下淡淡的大字母／Logo 外形,補沒有照片的空 */
 .card .light { position: absolute; inset: 0; background: radial-gradient(60% 60% at 85% 10%, rgba(255,255,255,.35), transparent 70%); pointer-events: none; }
 .card .glyph { position: absolute; right: -8px; bottom: -28px; font-size: 168px; font-weight: 800; line-height: 1; letter-spacing: -0.06em; color: rgba(255,255,255,.12); pointer-events: none; user-select: none; }
+.card .glyph.logo { right: -10px; bottom: -22px; }
+.card .glyph.logo svg { display: block; width: 168px; height: 168px; fill: currentColor; }
 .card .body { position: relative; z-index: 1; display: flex; flex-direction: column; justify-content: space-between; height: 100%; }
 .card .cat { font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: .2em; opacity: .85; margin-bottom: 8px; }
 .card h2 { font-size: 24px; font-weight: 700; line-height: 1.25; }
@@ -67,14 +71,18 @@ a { color: inherit; text-decoration: none; }
 .card:hover .btn { background: rgba(255,255,255,.32); }
 
 /* 漸層對應 tailwind 的 from-x-400/70 to-y-600/70 */
-.g-emerald { --from: #14b8a6; --to: #34d399; }
+/* 有 favicon 的工具:卡片色跟頁籤 Logo 同色 */
+.g-yellow  { --from: #eab308; --to: #fde047; --card-fg: #1c1917; }
+.g-yellow .glyph { color: rgba(28,25,23,.12); }
+.g-yellow .btn { background: rgba(28,25,23,.1); }
+.g-yellow:hover .btn { background: rgba(28,25,23,.18); }
+.g-cocoa   { --from: #2a1a12; --to: #6b4a35; }
+.g-green   { --from: #15803d; --to: #4ade80; }
+.g-blue    { --from: #1d4ed8; --to: #60a5fa; }
+.g-red     { --from: #b91c1c; --to: #f87171; }
 .g-amber   { --from: #ea580c; --to: #fbbf24; }
-.g-rose    { --from: #ef4444; --to: #fb7185; }
-.g-blue    { --from: #6366f1; --to: #60a5fa; }
 .g-slate   { --from: #0f172a; --to: #334155; }
 .g-violet  { --from: #7c3aed; --to: #c084fc; }
-.g-teal    { --from: #0f766e; --to: #2dd4bf; }
-.g-orange  { --from: #c2410c; --to: #fb923c; }
 
 .foot { margin-top: 48px; font-size: 12px; color: var(--muted); display: flex; justify-content: space-between; }
 
@@ -159,22 +167,22 @@ a { color: inherit; text-decoration: none; }
   </div>
 
   <div class="grid" id="tool-grid">
-    <a class="card g-emerald" data-url="chat_url">
-      <div class="overlay"></div><div class="light"></div><div class="glyph">C</div>
+    <a class="card g-yellow" data-url="chat_url">
+      <div class="overlay"></div><div class="light"></div><div class="glyph logo"><svg viewBox="0 0 32 32" aria-hidden="true"><mask id="gm-chat"><g fill="#fff"><rect x="2" y="4" width="28" height="20" rx="9"/><polygon points="9,22 9,30 18,23"/></g><g fill="#000" stroke="#000"><circle cx="10" cy="14" r="2" stroke="none"/><circle cx="16" cy="14" r="2" stroke="none"/><circle cx="22" cy="14" r="2" stroke="none"/></g></mask><rect width="32" height="32" mask="url(#gm-chat)"/></svg></div>
       <div class="body">
         <div><div class="cat">Chat・對話</div><h2>stando-chat對話APP</h2><div class="sub">找小黃回報問題、提需求</div></div>
         <span class="btn">開啟 →</span>
       </div>
     </a>
-    <a class="card g-rose" data-url="oreo_url">
-      <div class="overlay"></div><div class="light"></div><div class="glyph">O</div>
+    <a class="card g-cocoa" data-url="oreo_url">
+      <div class="overlay"></div><div class="light"></div><div class="glyph logo"><svg viewBox="0 0 32 32" aria-hidden="true"><mask id="gm-oreo"><g fill="#fff"><rect x="2" y="3" width="28" height="26" rx="4.5"/></g><g fill="#000" stroke="#000"><rect x="4.5" y="11.75" width="23" height="8.5" rx="1.5" stroke="none"/></g></mask><rect width="32" height="32" mask="url(#gm-oreo)"/></svg></div>
       <div class="body">
         <div><div class="cat">Ordering・訂購</div><h2>OREO 訂購系統</h2><div class="sub">開案、下單、收貨一條線</div></div>
         <span class="btn">開啟 →</span>
       </div>
     </a>
-    <a class="card g-blue" data-url="worker_url">
-      <div class="overlay"></div><div class="light"></div><div class="glyph">W</div>
+    <a class="card g-green" data-url="worker_url">
+      <div class="overlay"></div><div class="light"></div><div class="glyph logo"><svg viewBox="0 0 32 32" aria-hidden="true"><mask id="gm-worker"><polygon points="16,1 29,8.5 29,23.5 16,31 3,23.5 3,8.5" fill="#fff"/><path d="M17.5 14.5 L9.5 22.5" fill="none" stroke="#000" stroke-width="4.4" stroke-linecap="round"/><circle cx="20" cy="12" r="5.4" fill="#000"/><path d="M20.3 11.7 L24.5 7.5" fill="none" stroke="#fff" stroke-width="3.8"/></mask><rect width="32" height="32" mask="url(#gm-worker)"/></svg></div>
       <div class="body">
         <div><div class="cat">Dispatch・派工</div><h2>WORKER 派工</h2><div class="sub">案件派工、進度回報</div></div>
         <span class="btn">開啟 →</span>
@@ -194,8 +202,8 @@ a { color: inherit; text-decoration: none; }
         <span class="btn">開啟 →</span>
       </div>
     </a>
-    <a class="card g-teal" data-url="elsa3_url">
-      <div class="overlay"></div><div class="light"></div><div class="glyph">3</div>
+    <a class="card g-blue" data-url="elsa3_url">
+      <div class="overlay"></div><div class="light"></div><div class="glyph logo"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M3 3 L29 29 L3 29 Z M8 15 L8 24 L17 24 Z" fill-rule="evenodd"/></svg></div>
       <div class="body">
         <div><div class="cat">Estimator・估價</div><h2>ELSA 3.0 畫布估價</h2><div class="sub">3D 畫布拉櫃體，直接出估價單與拆料表</div></div>
         <span class="btn">開啟 →</span>
@@ -208,8 +216,8 @@ a { color: inherit; text-decoration: none; }
         <span class="btn">開啟 →</span>
       </div>
     </a>
-    <a class="card g-orange" data-url="erp_url">
-      <div class="overlay"></div><div class="light"></div><div class="glyph">S</div>
+    <a class="card g-red" data-url="erp_url">
+      <div class="overlay"></div><div class="light"></div><div class="glyph logo"><svg viewBox="0 0 32 32" aria-hidden="true"><mask id="gm-erp"><g fill="#fff"><rect x="2" y="2" width="28" height="28" rx="3"/></g><g fill="#000" stroke="#000"><path d="M16.16 24.21Q14.16 24.21 12.68 23.61Q11.19 23.01 10.37 21.79Q9.54 20.57 9.51 18.72H13.15Q13.2 19.49 13.58 20.01Q13.95 20.54 14.6 20.8Q15.25 21.07 16.11 21.07Q16.91 21.07 17.47 20.85Q18.04 20.63 18.34 20.25Q18.65 19.86 18.65 19.35Q18.65 18.89 18.37 18.57Q18.09 18.24 17.52 18Q16.94 17.75 16.06 17.55L14.37 17.16Q12.3 16.69 11.11 15.61Q9.93 14.54 9.93 12.73Q9.93 11.25 10.73 10.13Q11.54 9.02 12.94 8.4Q14.35 7.78 16.16 7.78Q18.02 7.78 19.39 8.41Q20.75 9.04 21.5 10.16Q22.26 11.28 22.27 12.77H18.63Q18.55 11.89 17.92 11.41Q17.29 10.92 16.15 10.92Q15.4 10.92 14.88 11.12Q14.37 11.32 14.11 11.67Q13.85 12.03 13.85 12.48Q13.85 12.96 14.14 13.3Q14.44 13.64 14.97 13.87Q15.51 14.1 16.22 14.26L17.6 14.58Q18.76 14.83 19.67 15.25Q20.57 15.68 21.21 16.27Q21.84 16.85 22.16 17.63Q22.49 18.4 22.49 19.36Q22.49 20.88 21.73 21.97Q20.98 23.05 19.56 23.63Q18.15 24.21 16.16 24.21Z" stroke="none"/></g></mask><rect width="32" height="32" mask="url(#gm-erp)"/></svg></div>
       <div class="body">
         <div><div class="cat">Master・主檔</div><h2>STANDO ERP 客戶／案件主檔</h2><div class="sub">客戶、案號、地址、聯絡人只存一份，各工具選主檔不打字</div></div>
         <span class="btn">開啟 →</span>
